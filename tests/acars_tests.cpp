@@ -348,10 +348,7 @@ TEST(Acars_Test, Test11_modulation_and_extract_raw_bits) {
 
   };
 
-  for (size_t i = 37; i < 70; i++) {
-    std::cout << "ref: " << (reference_bits[i] ? 1 : 0)
-              << " bits: " << (demodulate_bits[i] ? 1 : 0)
-              << (reference_bits[i] == demodulate_bits[i] ? " +" : " -")
-              << std::endl;
+  for (size_t i = 0; i < demodulate_bits.size() - 3; i++) {
+        ASSERT_EQ(reference_bits[i], demodulate_bits[i]);
   }
 }
