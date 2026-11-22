@@ -22,6 +22,32 @@ std::vector<double> generateBit(bool bit, double& currentPhase,
   return signal;
 }
 
+std::vector<bool> encode_char_to_bits(std::string word) {
+  std::vector<bool> result = {};
+  if (word.empty()) {
+    std::cout << "The std::string word is empty" << std::endl;
+    return result;
+  }
+
+  result.reserve(word.size() * 8);
+
+  for (size_t i = 0; i < word.size(); i++) {
+    size_t count = 0;
+    unsigned char char_bits = static_cast<unsigned char>(word[i]);
+    for (int j = 0; j < 7; j++) {
+      bool temp = (char_bits >> j) & 1;
+      result.push_back(temp);
+      if (temp) {
+        count++;
+      }
+    }
+
+    // 8-м элементом добавляем бит четности
+    result.push_back(count % 2 == 0);
+  }
+  return result;
+}
+
 // Генерация целого пакета ACARS из вектора бит
 std::vector<double> generateAcarsPacket(const std::vector<bool>& bits,
                                         const AcarsConfig& cfg) {
@@ -34,7 +60,7 @@ std::vector<double> generateAcarsPacket(const std::vector<bool>& bits,
                                 0, 1, 0, 1, 0, 1, 0, 1,   //    [  *  ]
                                 0, 1, 1, 0, 1, 0, 0, 0,   //    [ SYN ]
                                 0, 1, 1, 0, 1, 0, 0, 0,   //    [ SYN ]
-                                1, 0, 0, 0, 0, 0, 0, 1};  //    [ SOH ]
+                                1, 0, 0, 0, 0, 0, 0, 0};  //    [ SOH ]
 
   for (bool bit : preamble) {
     auto bitSignal = generateBit(bit, phase, cfg);

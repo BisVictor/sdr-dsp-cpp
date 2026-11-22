@@ -77,6 +77,26 @@ bool AcarsParser::check_preamble(size_t start_idx, size_t bit_count,
   }
 }
 
+char AcarsParser::decode_byte(size_t start_idx) {
+  uint8_t byte = 0;
+  int ones_count = 0;
+
+  for (size_t i = 0; i < 8; i++) {
+    uint8_t bit = bits_[start_idx + i] & 1;
+    ones_count += bit;
+    // Разворот LSB -> MSB: первый пришедший бит идет в 0-й разряд
+    byte |= (bit << i);
+  }
+
+  // Проверка Odd Parity (общее число единиц должно быть нечетным)
+  if (ones_count % 2 == 0) {
+    std::cout << "Parity error at bit " << start_idx << "!\n";
+  }
+
+  // Отбрасываем 8-й (старший) бит четности маской 0x7F (01111111)
+  return static_cast<char>(byte & 0x7F);
+}
+
 std::vector<uint8_t> AcarsParser::parse_bitstream(
     std::vector<uint8_t>& raw_bits) {
   if (raw_bits.empty()) {
@@ -85,7 +105,9 @@ std::vector<uint8_t> AcarsParser::parse_bitstream(
   }
 
   bits_.clear();
+  bits2_.clear();
   count_ = 0;
+  size_t next_byte_idx_ = 38;
   State state = State::HOLD;
   append_inverted_bit(raw_bits);
 
@@ -108,15 +130,26 @@ std::vector<uint8_t> AcarsParser::parse_bitstream(
     } else if (state == State::SYN_2 && bits_.size() >= 30) {
       state = check_preamble(22, 8, 104, 4) ? State::SOH : State::ERROR;
     } else if (state == State::SOH && bits_.size() >= 38) {
-      state = check_preamble(30, 8, 129, 5) ? State::PAYLOAD : State::ERROR;
+      state = check_preamble(30, 8, 128, 5) ? State::PAYLOAD : State::ERROR;
+    }
+
+    if (state == State::PAYLOAD && bits_.size() >= next_byte_idx_ + 8) {
+      char ch = decode_byte(next_byte_idx_);
+      next_byte_idx_ += 8;
+
+      if (ch == 0x03) {  // ETX (конец текста)
+        state = State::END;
+        break;
+      }
+      std::cout << ch;
     }
 
     if (state == State::ERROR) {
       break;
     }
   }
-  /* std::cout << std::endl << "вывод: " << std::endl;
-  for (auto bit : bits_) std::cout << (bit ? 1 : 0) << " "; */
+  // std::cout << std::endl << "вывод: " << std::endl;
+  // for (auto bit : bits_) std::cout << (bit ? 1 : 0) << " ";
 
   return bits_;
 }
@@ -152,8 +185,8 @@ std::vector<uint8_t> extract_raw_bits(
     }
   }
 
-  saveSignal(vector_1200, "tests/signal_data/test9_after_fir1.csv");
-  saveSignal(vector_2400, "tests/signal_data/test9_after_fir2.csv");
+  // saveSignal(vector_1200, "tests/signal_data/test9_after_fir1.csv");
+  // saveSignal(vector_2400, "tests/signal_data/test9_after_fir2.csv");
 
   return result;
 }

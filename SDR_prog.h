@@ -47,6 +47,7 @@ class AcarsParser {
   std::vector<uint8_t> bits2_;
   double samples_per_bit_;
   std::string text_ = "";
+  size_t next_byte_idx_ = 0;
 
  public:
   AcarsParser(const AcarsConfig& cfg)
@@ -56,6 +57,7 @@ class AcarsParser {
   void recover_bits(uint8_t raw_bit);
   bool check_preamble(size_t start_idx, size_t bit_count, uint32_t reference,
                       int part);
+  char decode_byte(size_t start_idx);
   std::vector<uint8_t> parse_bitstream(std::vector<uint8_t>& raw_bits);
 };
 

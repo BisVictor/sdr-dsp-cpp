@@ -20,6 +20,8 @@ struct AcarsConfig {
 std::vector<double> generateBit(bool bit, double& currentPhase,
                                 const AcarsConfig& cfg);
 
+std::vector<bool> encode_char_to_bits(std::string word);
+
 // Генерация целого пакета ACARS из вектора бит
 std::vector<double> generateAcarsPacket(const std::vector<bool>& bits,
                                         const AcarsConfig& cfg);
