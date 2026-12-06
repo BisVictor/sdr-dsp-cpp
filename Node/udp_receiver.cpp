@@ -1,8 +1,4 @@
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
-
-#include <iostream>
+#include "include/packet.h"
 
 int main() {
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -25,21 +21,40 @@ int main() {
 
   std::cout << "Socket bound to port 5000" << std::endl;
 
-  char buffer[1024];
   sockaddr_in sender{};
   socklen_t sender_len = sizeof(sender);
 
-  int bytes_received =
-      recvfrom(fd, buffer, sizeof(buffer), 0, (sockaddr*)&sender, &sender_len);
+  std::vector<uint32_t> rcv_sequence;
+  std::unordered_set<uint32_t> u_set_numbers;
 
-  if (bytes_received == -1) {
-    perror("recvfrom");
-    close(fd);
-    return 1;
+  for (size_t i = 0; i < 7; i++) {
+    Packet packet{};
+    sender_len = sizeof(sender);
+
+    int bytes_received = recvfrom(fd, &packet, sizeof(packet), MSG_TRUNC,
+                                  (sockaddr*)&sender, &sender_len);
+
+    std::cout << "Received bytes: " << bytes_received << std::endl;
+    std::cout << "Expected bytes: " << sizeof(packet) << std::endl;
+
+    if (bytes_received == -1) {
+      perror("recvfrom");
+      break;
+    }
+
+    if (bytes_received != sizeof(packet)) {
+      std::cout << "Invalid packet size!" << std::endl;
+      continue;
+    }
+
+    uint32_t sequence = ntohl(packet.sequence);
+    rcv_sequence.push_back(sequence);
+    std::cout << "received packet " << sequence << std::endl;
+
+    if (!u_set_numbers.insert(sequence).second) {
+      std::cout << "Duplicate found: " << sequence << std::endl;
+    }
   }
-
-  std::cout << "Received bytes: " << bytes_received << std::endl;
-  std::cout << "Message: " << std::string(buffer, bytes_received) << std::endl;
 
   close(fd);
 
